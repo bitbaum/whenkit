@@ -1,12 +1,10 @@
 name: CI
 
+# Once per change, on its PR (forge-ops README, "No waste, ever"): a squash
+# merge is the tree that PR already proved, so no second run on push.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
-  # Re-arm strand: a GITHUB_TOKEN merge starts no workflow on its own, so the
-  # auto-merge sweep must be able to start CI on main explicitly.
   workflow_dispatch: {}
 
 jobs:
@@ -23,7 +21,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The browser checks drive a real Chromium — the only way to prove the
       # chips are 44px touch targets, text is 16px and nothing overflows at 390px.
-      - run: pnpm exec playwright install --with-deps chromium
+      # The fleet's shared step: --with-deps, but at most 4 minutes of apt
+      # before installing the browser alone. Bare, apt took 8.4 of this job's
+      # 8.8 minutes on 2026-12-14.
+      - uses: bitbaum/fleet/.github/actions/install-chromium@main
       # Identical to what runs locally: format, lint, types, build, unit +
       # render tests, browser checks.
       - run: pnpm run verify
